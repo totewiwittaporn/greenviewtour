@@ -3,8 +3,8 @@ export const accommodation = {
   "image": "surin-hero.webp",
   "homeAnchor": "surin",
   "reviewed": {
-    "th": "ทบทวนเนื้อหา 13 พฤศจิกายน 2026",
-    "en": "Content reviewed 13 November 2026"
+    "th": "ทบทวนเนื้อหา 27 พฤศจิกายน 2569",
+    "en": "Content reviewed 27 November 2026"
   },
   "sections": [
     {
@@ -40,22 +40,45 @@ export const accommodation = {
     {
       "id": "booking-accommodation",
       "title": {
-        "th": "จองที่พักให้ตรงกับแผนเดินทาง",
-        "en": "Match your accommodation to your travel plan"
+        "th": "จองที่พักให้ตรงกับวันเข้าพัก",
+        "en": "Where to book for your stay dates"
       },
       "paragraphs": {
         "th": [
-          "ตรวจบ้านพักและพื้นที่เต็นท์กับระบบจองของกรมอุทยานฯ หรือช่องทางอุทยานที่เป็นทางการก่อนชำระเงิน โดยตรวจชื่อพื้นที่ วันเข้าพัก จำนวนคน และเงื่อนไขการจอง หากเลือกแพ็กเกจ ให้ตรวจว่ารวมที่พักชนิดใด เครื่องนอน มื้ออาหาร และเรือรับส่งครบหรือไม่ การมีเรือไม่ได้หมายความว่ามีที่พักให้แล้ว",
+          "ถ้าจองบ้านพักหรือพื้นที่กางเต็นท์ของอุทยานฯ เอง ให้เลือกเว็บจองตามวันเข้าพัก: เข้าพักถึง 31 มกราคม 2570 ใช้ระบบเดิม (NPS) ส่วนเข้าพักตั้งแต่ 1 กุมภาพันธ์ 2570 ใช้ระบบใหม่ (NPES) ซึ่งเปิดให้จองล่วงหน้าตั้งแต่ 1 ธันวาคม 2569 ลิงก์ของทั้งสองระบบอยู่ด้านล่าง",
+          "ก่อนชำระเงิน ให้ตรวจตำแหน่งที่พัก วันเข้าพัก จำนวนคน และเงื่อนไขการจองในระบบของกรมอุทยานฯ หากจองแพ็กเกจ Greenview Tour ให้ยืนยันกับทีมงานว่ารวมที่พัก เครื่องนอน มื้ออาหาร และเรือรับส่งอะไรบ้าง การจองเรืออย่างเดียวไม่ได้รวมการจองที่พัก",
           "สำหรับการค้างคืน ให้ถามจุดชาร์จไฟและช่วงที่ใช้งานได้ สัญญาณโทรศัพท์ ห้องน้ำ และแหล่งน้ำดื่มของจุดพักจริง เตรียมแบตเตอรี่สำรองและของใช้จำเป็นตามข้อกำหนด ไม่ใช้เวลาเปิดบริการหรือราคาจากบทความเก่าเป็นข้อมูลยืนยัน"
         ],
         "en": [
-          "Check bungalows and camping through the Department of National Parks booking service or official park channels before paying. Confirm the location, dates, party size and reservation conditions. For a package, verify the accommodation type, bedding, meals and boat transfers included. A boat reservation does not itself secure a place to stay.",
+          "If you are booking a national park bungalow or campsite yourself, choose the portal by your stay date: use the existing NPS portal for stays through 31 January 2027, and the new NPES portal for stays from 1 February 2027. Advance booking on NPES opens on 1 December 2026. Links to both portals are below.",
+          "Before paying, check the accommodation location, stay dates, party size and booking conditions on the official Department of National Parks portal. If you are booking a Greenview Tour package, confirm which accommodation, bedding, meals and boat transfers are included with the team. A boat reservation alone does not book accommodation.",
           "For an overnight visit, ask about charging points and availability, phone reception, bathrooms and drinking water at your actual accommodation. Prepare a power bank and essentials within the applicable rules. Do not rely on operating hours or prices quoted in old articles."
         ]
       }
     }
   ],
   "sources": [
+    {
+      "url": "https://nps.dnp.go.th/",
+      "label": {
+        "th": "ระบบจองเดิม (NPS) · เข้าพักถึง 31 ม.ค. 2570",
+        "en": "Existing NPS booking portal · Stays through 31 Jan 2027"
+      }
+    },
+    {
+      "url": "https://npes.dnp.go.th/",
+      "label": {
+        "th": "ระบบจองใหม่ (NPES) · เข้าพักตั้งแต่ 1 ก.พ. 2570",
+        "en": "New NPES booking portal · Stays from 1 Feb 2027"
+      }
+    },
+    {
+      "url": "https://booking.dnp.go.th/newsdetail.php?id=67",
+      "label": {
+        "th": "ประกาศกรมอุทยานฯ เรื่องการเปลี่ยนระบบจอง",
+        "en": "Department of National Parks: Booking portal transition notice"
+      }
+    },
     {
       "url": "https://booking.dnp.go.th/parksdetail.php?id=47&name=",
       "label": {
