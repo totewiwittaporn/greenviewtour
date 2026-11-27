@@ -72,16 +72,17 @@ test('20 reviewed Surin articles retain concise bilingual copy and curated relat
   for (const path of paths) {
     const page = contentPages[path]
     const expanded=['/surin-islands/getting-there','/surin-islands/accommodation'].includes(path)
+    const accommodation=path==='/surin-islands/accommodation'
     const revised=expanded||path==='/surin-islands'
     assert.equal(page.sections.length, expanded?3:2)
-    assert.equal(page.reviewed.en, revised?'Content reviewed 13 November 2026':'Content reviewed 9 October 2026')
-    assert.ok(page.reviewed.th.includes(revised?'13 พฤศจิกายน 2026':'9 ตุลาคม 2026'))
+    assert.equal(page.reviewed.en, accommodation?'Content reviewed 27 November 2026':revised?'Content reviewed 13 November 2026':'Content reviewed 9 October 2026')
+    assert.ok(page.reviewed.th.includes(accommodation?'27 พฤศจิกายน 2569':revised?'13 พฤศจิกายน 2026':'9 ตุลาคม 2026'))
     assert.equal(page.homeAnchor, 'surin')
     assert.equal(page.source, undefined, 'Do not use the legacy fixed TAT label')
     assert.ok(page.relatedPaths.length >= 2 && page.relatedPaths.length <= (path==='/surin-islands'?6:3))
     assert.equal(new Set(page.relatedPaths).size, page.relatedPaths.length)
     for (const related of page.relatedPaths) assert.ok(related !== path && paths.includes(related))
-    for (const section of page.sections) for (const locale of ['th', 'en']) assert.equal(section.paragraphs[locale].length, expanded && ['mainland-options','booking-accommodation'].includes(section.id)?2:1)
+    for (const section of page.sections) for (const locale of ['th', 'en']) assert.equal(section.paragraphs[locale].length, accommodation && section.id==='booking-accommodation'?3:expanded && section.id==='mainland-options'?2:1)
     assert.ok(page.sources.length > 0)
     for (const source of page.sources) {
       assert.equal(new URL(source.url).protocol, 'https:')
@@ -95,6 +96,20 @@ test('20 reviewed Surin articles retain concise bilingual copy and curated relat
     }
   }
   assert.equal(paths.reduce((total, path) => total + contentPages[path].relatedPaths.length, 0), 55)
+})
+
+test('Surin accommodation links both DNP portals by stay date and distinguishes advance booking', () => {
+  const page = contentPages['/surin-islands/accommodation']
+  const booking = page.sections.find(section => section.id === 'booking-accommodation')
+  assert.match(booking.paragraphs.th[0], /31 มกราคม 2570.*1 กุมภาพันธ์ 2570.*1 ธันวาคม 2569/)
+  assert.match(booking.paragraphs.en[0], /31 January 2027.*1 February 2027.*1 December 2026/)
+  const oldPortal = page.sources.find(source => source.url === 'https://nps.dnp.go.th/')
+  const newPortal = page.sources.find(source => source.url === 'https://npes.dnp.go.th/')
+  assert.match(oldPortal?.label.th ?? '', /ถึง 31 ม.ค. 2570/)
+  assert.match(oldPortal?.label.en ?? '', /through 31 Jan 2027/)
+  assert.match(newPortal?.label.th ?? '', /ตั้งแต่ 1 ก.พ. 2570/)
+  assert.match(newPortal?.label.en ?? '', /from 1 Feb 2027/)
+  assert.ok(page.sources.some(source => source.url === 'https://booking.dnp.go.th/newsdetail.php?id=67'))
 })
 
 test('phase-one guidance uses staff confirmation and does not direct customers to Member payments',()=>{
