@@ -216,6 +216,27 @@ const expectedArticles = {
     ],
     "sources": [
       {
+        "url": "https://nps.dnp.go.th/",
+        "label": {
+          "th": "ระบบจองเดิม (NPS) · เข้าพักถึง 31 ม.ค. 2570",
+          "en": "Existing NPS booking portal · Stays through 31 Jan 2027"
+        }
+      },
+      {
+        "url": "https://npes.dnp.go.th/",
+        "label": {
+          "th": "ระบบจองใหม่ (NPES) · เข้าพักตั้งแต่ 1 ก.พ. 2570",
+          "en": "New NPES booking portal · Stays from 1 Feb 2027"
+        }
+      },
+      {
+        "url": "https://booking.dnp.go.th/newsdetail.php?id=67",
+        "label": {
+          "th": "ประกาศกรมอุทยานฯ เรื่องการเปลี่ยนระบบจอง",
+          "en": "Department of National Parks: Booking portal transition notice"
+        }
+      },
+      {
         "url": "https://booking.dnp.go.th/parksdetail.php?id=47&name=",
         "label": {
           "th": "กรมอุทยานฯ: ข้อมูลอุทยานหมู่เกาะสุรินทร์",
