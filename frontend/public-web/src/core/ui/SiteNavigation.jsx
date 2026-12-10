@@ -8,7 +8,7 @@ const staffLogin=local?'http://localhost:5174/login':(import.meta.env.VITE_STAFF
 const links=[['/','หน้าแรก'],['/tours','โปรแกรมทัวร์'],['/information','ข้อมูลการท่องเที่ยว']]
 function Brand(){
   const {t}=useLocale()
-  return <a className="public-brand" href="/" aria-label={t('Greenview Tour หน้าแรก')}><img src="/images/brand/greenview-logo.webp" alt="" width="352" height="235"/></a>
+  return <a className="public-brand" href="/" aria-label={t('Greenview Tour หน้าแรก')}><img src="/images/brand/greenview-logo-160w.webp" srcSet="/images/brand/greenview-logo-96w.webp 96w, /images/brand/greenview-logo-160w.webp 160w" sizes="46px" alt="" width="46" height="46"/></a>
 }
 function isCurrent(href){
   const target=new URL(href,location.origin)

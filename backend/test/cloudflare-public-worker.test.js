@@ -102,3 +102,61 @@ test('Catalog filter combinations receive noindex while plain page URLs remain i
  for(const path of ['/tours?ownership=PARTNER&page=2','/promotions?duration=day'])assert.equal((await worker.fetch(request(path),env())).headers.get('x-robots-tag'),'noindex, follow')
  assert.equal((await worker.fetch(request('/tours?page=2'),env())).headers.get('x-robots-tag'),null)
 })
+
+test('Hashed files and photos get long cache headers without caching HTML',async()=>{
+ const config={...env(),ASSETS:{fetch:async()=>new Response('file',{headers:{'content-type':'application/octet-stream','cache-control':'public, max-age=0, must-revalidate'}})}}
+ assert.equal((await worker.fetch(request('/assets/index-UfyKAa04.js'),config)).headers.get('cache-control'),'public, max-age=31536000, immutable')
+ assert.equal((await worker.fetch(request('/fonts/noto.woff2'),config)).headers.get('cache-control'),'public, max-age=31536000, immutable')
+ assert.equal((await worker.fetch(request('/images/home/surin-hero.webp'),config)).headers.get('cache-control'),'public, max-age=2592000')
+ const html='<!doctype html><head><!--lcp--></head><html>Public</html>'
+ const page=await worker.fetch(request('/'),{...config,ASSETS:{fetch:async()=>new Response(html,{headers:{'content-type':'text/html','cache-control':'public, max-age=0, must-revalidate'}})}})
+ assert.equal(page.headers.get('cache-control'),'public, max-age=0, must-revalidate')
+})
+
+test('Known pages preload only their own LCP image',async()=>{
+ const html='<!doctype html><html><head><!--lcp--><title>Greenview</title></head><body></body></html>'
+ const config={...env(),ASSETS:{fetch:async req=>new URL(req.url).pathname==='/'?new Response(html,{headers:{'content-type':'text/html'}}):new Response(null,{status:404})}}
+ const home=await worker.fetch(request('/'),config),homeHtml=await home.text()
+ assert.match(homeHtml,/rel="preload" as="image"[^>]*surin-hero-1280w\.webp[^>]*fetchpriority="high"/)
+ const snorkeling=await worker.fetch(request('/surin-islands/snorkeling'),config),snorkelHtml=await snorkeling.text()
+ assert.match(snorkelHtml,/surin-coral-1100w\.webp/)
+ assert.doesNotMatch(snorkelHtml,/surin-hero-1280w\.webp/)
+ for(const path of ['/information','/promotions','/missing']){
+  const response=await worker.fetch(request(path),config)
+  assert.doesNotMatch(await response.text(),/rel="preload" as="image"/,path)
+ }
+ assert.equal((await worker.fetch(request('/missing'),config)).headers.get('x-robots-tag'),'noindex')
+})
+
+test('Only public catalog GETs are edge-cached; quotes, failures and cookies stay private',async()=>{
+ const store=new Map()
+ const EDGE_CACHE={async match(key){const hit=store.get(key.url);return hit?hit.clone():undefined},async put(key,response){store.set(key.url,response.clone())}}
+ let calls=0
+ const config={...env(),EDGE_CACHE,API:{fetch:async()=>{calls+=1;return Response.json({company:{name:'Greenview Tour'}},{headers:{'set-cookie':'secret=1','cache-control':'no-store'}})}}}
+ const first=await worker.fetch(request('/api/public/company',{headers:{cookie:'staff=1',authorization:'Bearer x'}}),config)
+ assert.equal(first.headers.get('cache-control'),'public, max-age=300')
+ assert.equal(first.headers.get('set-cookie'),null)
+ assert.equal((await first.json()).company.name,'Greenview Tour')
+ const second=await worker.fetch(request('/api/public/company'),config)
+ assert.equal(calls,1)
+ assert.equal((await second.json()).company.name,'Greenview Tour')
+ assert.equal(second.headers.get('set-cookie'),null)
+ let quotes=0
+ const quoteConfig={...config,API:{fetch:async()=>{quotes+=1;return Response.json({ok:true},{headers:{'cache-control':'no-store'}})}}}
+ for(let i=0;i<2;i++)assert.equal((await worker.fetch(request('/api/public/quote?tourId=1'),quoteConfig)).headers.get('cache-control'),'no-store')
+ assert.equal(quotes,2)
+ let failures=0
+ const failConfig={...config,API:{fetch:async()=>{failures+=1;return new Response('no',{status:503,headers:{'cache-control':'no-store'}})}}}
+ assert.equal((await worker.fetch(request('/api/public/popups'),failConfig)).status,503)
+ assert.equal((await worker.fetch(request('/api/public/popups'),failConfig)).status,503)
+ assert.equal(failures,2)
+ assert.equal((await worker.fetch(request('/api/public/tours?view=cards'),{...config,API:{fetch:async()=>Response.json({rows:[]})}})).headers.get('cache-control'),'public, max-age=60')
+})
+
+test('Public worker runs first except for static asset paths',async()=>{
+ const {readFileSync}=await import('node:fs')
+ const text=readFileSync(new URL('../wrangler.public.production.jsonc.example',import.meta.url),'utf8')
+ assert.match(text,/"not_found_handling": "none"/)
+ for(const rule of ['"/"','"/*"','"!/assets"','"!/assets/*"','"!/images/*"','"!/fonts/*"'])assert.ok(text.includes(rule),rule)
+ assert.doesNotMatch(text,/"run_worker_first": true/)
+})

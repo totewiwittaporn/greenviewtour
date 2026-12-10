@@ -1,4 +1,5 @@
 import {catalogPage,catalogPageHref} from '../../../../../packages/contracts/public-catalog-url.js'
+import {publicHeroSizes, publicPhotos} from '../../../../../packages/contracts/public-images.js'
 import {useCatalogMetadata} from './useCatalogMetadata.js'
 
 import ContactButton from '../company/ContactButton.jsx'
@@ -54,7 +55,7 @@ function TourList({search}) {
   const filterLink = (nextOwnership,nextDuration) => '/tours?' + new URLSearchParams({ownership:nextOwnership,...(nextDuration ? {duration:nextDuration} : {})})
   return <main id="content" className="public-catalog catalog-explore">
     <section className="catalog-banner" aria-label={t('เลือกทริปสุรินทร์ในแบบของคุณ')}>
-      <img src="/images/home/surin-hero.webp" alt="" fetchPriority="high" width="1448" height="1086"/>
+      <img src={publicPhotos['surin-hero.webp'].src} srcSet={publicPhotos['surin-hero.webp'].srcSet} sizes={publicHeroSizes} alt="" fetchPriority="high" width={publicPhotos['surin-hero.webp'].width} height={publicPhotos['surin-hero.webp'].height}/>
       <div className="catalog-banner-copy"><p>{t('เลือกทริปสุรินทร์ในแบบของคุณ')}</p><span>{t('ทะเลใส ธรรมชาติ และช่วงเวลาที่คุณเลือกได้')}</span></div>
       <p className="catalog-banner-note" aria-hidden="true">{t('สุรินทร์… มากกว่าการเดินทาง')}</p>
     </section>
@@ -92,7 +93,7 @@ function TourList({search}) {
           <Pagination page={state.page||page} total={state.total||0} pageSize={state.pageSize||12} hrefForPage={next=>catalogPageHref('/tours',search,next)} label={label('โปรแกรมทัวร์')}/>
         </>}
       </div>
-      <aside className="catalog-help"><svg width="34" height="34" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C8.8 3 3 8 3 14.2c0 3 1.3 5.6 3.5 7.7L5 29l7-4c1.3.3 2.6.5 4 .5 7.2 0 13-5 13-11.3S23.2 3 16 3Z"/><path d="M10 11h12M10 16h9" stroke="white" strokeWidth="1.4"/></svg><div><h2>{t('ยังไม่แน่ใจว่าจะเลือกทริปไหน?')}</h2><p>{t('ให้เราช่วยแนะนำทริปที่เหมาะกับคุณ')}</p></div><a className="catalog-outline-link" href="/#company">{t('ติดต่อเรา')} <span aria-hidden="true">→</span></a></aside>
+      {!state.loading && <aside className="catalog-help"><svg width="34" height="34" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C8.8 3 3 8 3 14.2c0 3 1.3 5.6 3.5 7.7L5 29l7-4c1.3.3 2.6.5 4 .5 7.2 0 13-5 13-11.3S23.2 3 16 3Z"/><path d="M10 11h12M10 16h9" stroke="white" strokeWidth="1.4"/></svg><div><h2>{t('ยังไม่แน่ใจว่าจะเลือกทริปไหน?')}</h2><p>{t('ให้เราช่วยแนะนำทริปที่เหมาะกับคุณ')}</p></div><a className="catalog-outline-link" href="/#company">{t('ติดต่อเรา')} <span aria-hidden="true">→</span></a></aside>}
     </div>
   </main>
 }

@@ -1,4 +1,5 @@
 import {publicLegacyTarget} from '../../../packages/contracts/public-legacy-redirects.js'
+import {publicLcp} from '../../../packages/contracts/public-images.js'
 import {publicSitemap} from './public-sitemap.js'
 import {catalogIndexing} from '../../../packages/contracts/public-catalog-url.js'
 import {publicTourResult} from '../../../packages/contracts/public-tour-result.js'
@@ -17,19 +18,79 @@ function secure(response){
  headers.set('strict-transport-security','max-age=31536000')
  return new Response(response.body,{status:response.status,headers})
 }
-async function shell(request,env,status=200){
+function staticCache(response,pathname){
+ if(response.status!==200)return response
+ const value=pathname.startsWith('/assets/')||pathname.startsWith('/fonts/')
+  ?'public, max-age=31536000, immutable'
+  :pathname.startsWith('/images/')
+   ?'public, max-age=2592000'
+   :''
+ if(!value)return response
+ const headers=new Headers(response.headers)
+ headers.set('cache-control',value)
+ return new Response(response.body,{status:response.status,headers})
+}
+// Public catalog data only. Quote availability and every other path stay uncached.
+function publicCacheTtl(pathname){
+ if(pathname==='/api/public/company')return 300
+ if(pathname==='/api/public/popups')return 120
+ if(pathname==='/api/public/tours')return 60
+ if(/^\/api\/public\/images\/[0-9a-f-]{36}$/.test(pathname))return 300
+ return 0
+}
+function edgeCache(env){
+ if(env?.EDGE_CACHE)return env.EDGE_CACHE
+ try{return globalThis.caches?.default||null}catch{return null}
+}
+function preloadTag(spec){
+ const photo=spec?.photo
+ if(!photo?.src?.startsWith('/images/home/')||!photo.srcSet||!spec.sizes)return ''
+ return `<link rel="preload" as="image" href="${photo.src}" imagesrcset="${photo.srcSet}" imagesizes="${spec.sizes}" fetchpriority="high">`
+}
+async function shell(request,env,status=200,preload=null){
  const response=await env.ASSETS.fetch(new Request(new URL('/',request.url),{method:request.method}))
  if(!response.ok)return secure(response)
  const headers=new Headers(response.headers)
  if(status!==200){headers.set('cache-control','no-store');headers.set('x-robots-tag','noindex')}
- return secure(new Response(request.method==='HEAD'?null:response.body,{status,headers}))
+ let body=null
+ if(request.method!=='HEAD'){
+  if(preload&&status===200){
+   const html=await response.text()
+   body=html.replace('<!--lcp-->',preloadTag(preload))
+  }else body=response.body
+ }
+ return secure(new Response(body,{status,headers}))
 }
-async function tourStatus(slug,env){
- if(!env.API)return 503
+async function publicGet(env,ctx,url,signal){
+ const ttl=publicCacheTtl(url.pathname)
+ const cache=ttl?edgeCache(env):null
+ const key=new Request(env.PUBLIC_ORIGIN+url.pathname+url.search,{method:'GET'})
+ if(cache){
+  try{const hit=await cache.match(key);if(hit)return secure(hit)}catch{/* A cache miss must still reach the API. */}
+ }
+ if(!env.API)return json('SERVICE_UNAVAILABLE',503)
+ const target=new URL(url.pathname+url.search,env.BACKOFFICE_ORIGIN)
+ const init={method:'GET',headers:{accept:'application/json',origin:env.PUBLIC_ORIGIN},redirect:'manual'}
+ if(signal)init.signal=signal
+ let response
+ try{response=await env.API.fetch(new Request(target,init))}catch{return json('SERVICE_UNAVAILABLE',503)}
+ if(!cache||response.status!==200)return secure(response)
+ const headers=new Headers(response.headers)
+ headers.set('cache-control',`public, max-age=${ttl}`)
+ headers.delete('set-cookie')
+ const stored=new Response(response.body,{status:200,headers})
  try{
-  const target=new URL('/api/public/tours',env.BACKOFFICE_ORIGIN)
-  target.search=new URLSearchParams({slug,view:'detail'}).toString()
-  const response=await env.API.fetch(new Request(target,{headers:{accept:'application/json',origin:env.PUBLIC_ORIGIN},redirect:'manual',signal:AbortSignal.timeout(10000)}))
+  const saving=cache.put(key,stored.clone())
+  if(ctx?.waitUntil)ctx.waitUntil(saving.catch(()=>{}))
+  else await saving
+ }catch{/* Serve the fresh response when the edge cache rejects it. */}
+ return secure(stored)
+}
+async function tourStatus(slug,env,ctx){
+ const url=new URL('/api/public/tours',env.PUBLIC_ORIGIN)
+ url.search=new URLSearchParams({slug,view:'detail'}).toString()
+ try{
+  const response=await publicGet(env,ctx,url,AbortSignal.timeout(10000))
   if(!response.ok)return 503
   return publicTourResult(await response.json(),slug).status
  }catch{return 503}
@@ -39,7 +100,7 @@ function crawlerFile(request,env){
  if(path==='/robots.txt')return secure(new Response(request.method==='HEAD'?null:`User-agent: *\nAllow: /\nSitemap: ${env.PUBLIC_ORIGIN}/sitemap.xml\n`,{headers:{'content-type':'text/plain; charset=utf-8'}}))
 }
 export default {
- async fetch(request,env){
+ async fetch(request,env,ctx){
   if(env.APP_ENV!=='production'||env.PRODUCTION_ENABLED!=='true')return json('PRODUCTION_NOT_ENABLED',503)
   if(!validOrigin(env.PUBLIC_ORIGIN)||!validOrigin(env.BACKOFFICE_ORIGIN)||env.PUBLIC_ORIGIN===env.BACKOFFICE_ORIGIN)return json('PRODUCTION_CONFIGURATION_REQUIRED',503)
   const url=new URL(request.url)
@@ -58,11 +119,7 @@ export default {
   if(url.pathname==='/api'||url.pathname.startsWith('/api/')){
    if(!url.pathname.startsWith('/api/public/'))return json('NOT_FOUND',404)
    if(request.method!=='GET')return json('METHOD_NOT_ALLOWED',405)
-   if(!env.API)return json('SERVICE_UNAVAILABLE',503)
-   const target=new URL(url.pathname+url.search,env.BACKOFFICE_ORIGIN)
-   // Construct a clean request: no browser sessions, Authorization, or forwarding headers.
-   const upstream=new Request(target,{method:'GET',headers:{accept:'application/json',origin:env.PUBLIC_ORIGIN},redirect:'manual'})
-   try{return secure(await env.API.fetch(upstream))}catch{return json('SERVICE_UNAVAILABLE',503)}
+   return publicGet(env,ctx,url)
   }
   if(!['GET','HEAD'].includes(request.method))return json('METHOD_NOT_ALLOWED',405)
   const legacy=publicLegacyTarget(url.pathname)
@@ -74,15 +131,15 @@ export default {
   const path=normalizePublicPath(url.pathname)
   if(ownsPublicPath(path)){
    const slug=url.searchParams.get('tour')
-   const status=['/tours','/promotions'].includes(path)&&slug?await tourStatus(slug,env):200
-   const response=await shell(request,env,status)
+   const status=['/tours','/promotions'].includes(path)&&slug?await tourStatus(slug,env,ctx):200
+   const response=await shell(request,env,status,status===200?publicLcp(path):null)
    if(['/tours','/promotions'].includes(path)&&catalogIndexing(path,url.search).noindex)response.headers.set('x-robots-tag','noindex, follow')
    return response
   }
   const asset=await env.ASSETS.fetch(request)
-  if(asset.status!==404)return secure(asset)
+  if(asset.status!==404)return secure(staticCache(asset,path))
   // Missing files retain the asset 404; missing page paths get the bilingual app UI.
-  if(/\.(?:js|css|json|xml|txt|png|jpe?g|webp|svg|ico|woff2?)$/i.test(path)||path.startsWith('/assets/')||path.startsWith('/images/'))return secure(asset)
+  if(/\.(?:js|css|json|xml|txt|png|jpe?g|webp|svg|ico|woff2?)$/i.test(path)||path.startsWith('/assets/')||path.startsWith('/images/')||path.startsWith('/fonts/'))return secure(asset)
   return shell(request,env,404)
  },
 }
