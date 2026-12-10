@@ -1,5 +1,6 @@
 import {useEffect} from 'react'
 import {useLocale} from '../../core/useLocale.js'
+import {upsertName} from '../../core/documentHead.js'
 
 export default function NotFound(){
   const {locale}=useLocale()
@@ -7,10 +8,8 @@ export default function NotFound(){
   const title=english?'Page not found':'ไม่พบหน้าที่คุณต้องการ'
   useEffect(()=>{
     document.title=title+' | Greenview Tour'
-    const meta=document.createElement('meta')
-    meta.name='robots';meta.content='noindex'
-    document.head.append(meta)
-    return()=>meta.remove()
+    upsertName('robots','noindex')
+    return()=>upsertName('robots','')
   },[title])
   return <main id="content" className="editorial-page"><div className="editorial-container">
     <p className="section-eyebrow">404</p><h1>{title}</h1>

@@ -53,7 +53,9 @@ test('Only registered pages receive the SPA; missing pages and assets are real 4
  const {publicInfoRoutes}=await import('../../packages/contracts/public-routes.js')
  const config={...env(),ASSETS:{fetch:async req=>new URL(req.url).pathname==='/'?new Response('<html>shell</html>',{headers:{'content-type':'text/html'}}):new URL(req.url).pathname==='/assets/app.js'?new Response('app',{headers:{'content-type':'application/javascript'}}):new Response(null,{status:404})}}
  for(const method of ['GET','HEAD']){
-  for(const path of ['/', '/tours?date=2026-10-10&pax=2','/promotions',...Object.keys(publicInfoRoutes),'/information/'])assert.equal((await worker.fetch(request(path,{method}),config)).status,200,path)
+  for(const path of ['/', '/tours?date=2026-10-10&pax=2','/promotions',...Object.keys(publicInfoRoutes)])assert.equal((await worker.fetch(request(path,{method}),config)).status,200,path)
+  const slash=await worker.fetch(request('/information/',{method}),config)
+  assert.equal(slash.status,301);assert.equal(slash.headers.get('location'),'https://greenviewtour.com/information')
   for(const path of ['/missing','/old-page.html','/surin-islands/missing','/assets/missing.js','/missing.xml'])assert.equal((await worker.fetch(request(path,{method}),config)).status,404,path)
   const missing=await worker.fetch(request('/missing',{method}),config)
   assert.equal(missing.headers.get('x-robots-tag'),'noindex')

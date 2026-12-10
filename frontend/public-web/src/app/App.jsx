@@ -3,6 +3,8 @@ import {useEffect} from 'react'
 import {useLocale} from '../core/useLocale.js'
 import {useNavigation} from '../core/useNavigation.js'
 import {pageTitle} from '../core/locale.js'
+import {upsertCanonical, upsertName} from '../core/documentHead.js'
+import {publicPageSeo} from '../../../../packages/contracts/public-seo.js'
 import {SiteHeader, SiteFooter} from '../core/ui/SiteNavigation.jsx'
 import NotFound from '../features/content/NotFound.jsx'
 import HomePage from '../features/home/HomePage.jsx'
@@ -17,16 +19,15 @@ export default function App() {
   const route = useNavigation()
   useEffect(() => {
     const tourDetail=['/tours','/promotions'].includes(route.pathname)&&new URLSearchParams(route.search).has('tour')
-    if(!tourDetail&&ownsPublicPath(route.pathname))document.title=pageTitle(locale,route.pathname)
+    if(tourDetail||!ownsPublicPath(route.pathname))return
+    document.title=pageTitle(locale,route.pathname)
     const info=publicInfo(route.pathname)
-    if(!info&&route.pathname!=='/')return
-    const meta=document.createElement('meta')
-    meta.name='description';meta.content=info?info.description[locale==='en'?'en':'th']:(locale==='en'?'Meet Greenview Tour and plan a Surin Islands trip from Khura Buri, Phang Nga. Explore company programmes, island information and travel advice.':'รู้จักกรีนวิวทัวร์และวางแผนเที่ยวหมู่เกาะสุรินทร์จากคุระบุรี จังหวัดพังงา พร้อมโปรแกรมของบริษัท ข้อมูลเกาะและการเตรียมเดินทาง')
-    document.head.appendChild(meta)
-    const canonical=document.createElement('link')
-    canonical.rel='canonical';canonical.href=new URL(route.pathname,location.origin).href
-    document.head.appendChild(canonical)
-    return()=>{meta.remove();canonical.remove()}
+    const thai=publicPageSeo[route.pathname]
+    const english={'/':'Meet Greenview Tour and plan a Surin Islands trip from Khura Buri, Phang Nga. Explore company programmes, island information and travel advice.','/tours':'See Greenview Tour programmes for the Surin Islands and send a booking request.','/promotions':'See Greenview Tour programmes and ask the team which travel dates are available.'}
+    const description=locale==='en'?(info?info.description.en:english[route.pathname]||''):(thai?.description||'')
+    upsertName('description',description)
+    if(!['/tours','/promotions'].includes(route.pathname))upsertCanonical(new URL(route.pathname,location.origin).href)
+    upsertName('robots','')
   },[locale,route.pathname,route.search])
   return <CompanyContactProvider>
     <a className="skip-link" href="#content">{label('ข้ามไปเนื้อหา')}</a>

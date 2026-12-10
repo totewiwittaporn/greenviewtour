@@ -1,4 +1,5 @@
-import {publicLegacyTarget} from '../../../packages/contracts/public-legacy-redirects.js'
+import {publicLegacyDestination} from '../../../packages/contracts/public-legacy-redirects.js'
+import {applyPublicHtml, resolvePublicDocument} from '../../../packages/contracts/public-seo.js'
 import {publicLcp} from '../../../packages/contracts/public-images.js'
 import {publicSitemap} from './public-sitemap.js'
 import {catalogIndexing} from '../../../packages/contracts/public-catalog-url.js'
@@ -47,16 +48,18 @@ function preloadTag(spec){
  if(!photo?.src?.startsWith('/images/home/')||!photo.srcSet||!spec.sizes)return ''
  return `<link rel="preload" as="image" href="${photo.src}" imagesrcset="${photo.srcSet}" imagesizes="${spec.sizes}" fetchpriority="high">`
 }
-async function shell(request,env,status=200,preload=null){
+async function shell(request,env,status=200,preload=null,doc=null){
  const response=await env.ASSETS.fetch(new Request(new URL('/',request.url),{method:request.method}))
  if(!response.ok)return secure(response)
  const headers=new Headers(response.headers)
  if(status!==200){headers.set('cache-control','no-store');headers.set('x-robots-tag','noindex')}
  let body=null
  if(request.method!=='HEAD'){
-  if(preload&&status===200){
-   const html=await response.text()
-   body=html.replace('<!--lcp-->',preloadTag(preload))
+  if((preload&&status===200)||doc){
+   let html=await response.text()
+   if(preload&&status===200)html=html.replace('<!--lcp-->',preloadTag(preload))
+   if(doc)html=applyPublicHtml(html,doc)
+   body=html
   }else body=response.body
  }
  return secure(new Response(body,{status,headers}))
@@ -91,9 +94,16 @@ async function tourStatus(slug,env,ctx){
  url.search=new URLSearchParams({slug,view:'detail'}).toString()
  try{
   const response=await publicGet(env,ctx,url,AbortSignal.timeout(10000))
-  if(!response.ok)return 503
-  return publicTourResult(await response.json(),slug).status
- }catch{return 503}
+  if(!response.ok)return {status:503}
+  return publicTourResult(await response.json(),slug)
+ }catch{return {status:503}}
+}
+function canonicalRedirect(url){
+ const legacy=publicLegacyDestination(url.pathname,url.search)
+ if(legacy)return {location:legacy,status:301}
+ const path=normalizePublicPath(url.pathname)
+ if(url.pathname.length>1&&url.pathname.endsWith('/')&&ownsPublicPath(path))return {location:path+url.search,status:301}
+ return null
 }
 function crawlerFile(request,env){
  const path=new URL(request.url).pathname
@@ -108,8 +118,9 @@ export default {
    if(!validOrigin(env.PUBLIC_ALIAS_ORIGIN)||env.PUBLIC_ALIAS_ORIGIN===env.PUBLIC_ORIGIN||env.PUBLIC_ALIAS_ORIGIN===env.BACKOFFICE_ORIGIN)return json('PRODUCTION_CONFIGURATION_REQUIRED',503)
    if(url.origin===env.PUBLIC_ALIAS_ORIGIN){
     if(!['GET','HEAD'].includes(request.method))return json('METHOD_NOT_ALLOWED',405)
-    const legacy=publicLegacyTarget(url.pathname)
-    return secure(Response.redirect(env.PUBLIC_ORIGIN+(legacy??url.pathname)+url.search,legacy?301:308))
+    const canonical=canonicalRedirect(url)
+    if(canonical)return secure(Response.redirect(env.PUBLIC_ORIGIN+canonical.location,canonical.status))
+    return secure(Response.redirect(env.PUBLIC_ORIGIN+url.pathname+url.search,308))
    }
   }
   if(url.origin!==env.PUBLIC_ORIGIN)return json('HOST_DENIED',403)
@@ -122,8 +133,8 @@ export default {
    return publicGet(env,ctx,url)
   }
   if(!['GET','HEAD'].includes(request.method))return json('METHOD_NOT_ALLOWED',405)
-  const legacy=publicLegacyTarget(url.pathname)
-  if(legacy)return secure(Response.redirect(env.PUBLIC_ORIGIN+legacy+url.search,301))
+  const canonical=canonicalRedirect(url)
+  if(canonical)return secure(Response.redirect(env.PUBLIC_ORIGIN+canonical.location,canonical.status))
   if(!env.ASSETS)return json('SERVICE_UNAVAILABLE',503)
   if(url.pathname==='/sitemap.xml')return secure(await publicSitemap(request,env))
   const crawler=crawlerFile(request,env)
@@ -131,8 +142,10 @@ export default {
   const path=normalizePublicPath(url.pathname)
   if(ownsPublicPath(path)){
    const slug=url.searchParams.get('tour')
-   const status=['/tours','/promotions'].includes(path)&&slug?await tourStatus(slug,env,ctx):200
-   const response=await shell(request,env,status,status===200?publicLcp(path):null)
+   const looked=['/tours','/promotions'].includes(path)&&slug?await tourStatus(slug,env,ctx):null
+   const status=looked?.status??200
+   const doc=resolvePublicDocument({pathname:path,search:url.search,origin:env.PUBLIC_ORIGIN,status,tour:looked?.tour})
+   const response=await shell(request,env,status,status===200?publicLcp(path):null,doc)
    if(['/tours','/promotions'].includes(path)&&catalogIndexing(path,url.search).noindex)response.headers.set('x-robots-tag','noindex, follow')
    return response
   }
@@ -140,6 +153,6 @@ export default {
   if(asset.status!==404)return secure(staticCache(asset,path))
   // Missing files retain the asset 404; missing page paths get the bilingual app UI.
   if(/\.(?:js|css|json|xml|txt|png|jpe?g|webp|svg|ico|woff2?)$/i.test(path)||path.startsWith('/assets/')||path.startsWith('/images/')||path.startsWith('/fonts/'))return secure(asset)
-  return shell(request,env,404)
+  return shell(request,env,404,null,resolvePublicDocument({pathname:path,origin:env.PUBLIC_ORIGIN,status:404}))
  },
 }
