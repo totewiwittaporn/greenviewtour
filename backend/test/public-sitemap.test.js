@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {publicSitemap} from '../src/cloudflare/public-sitemap.js'
+import {publicLegacyRedirects} from '../../packages/contracts/public-legacy-redirects.js'
 const request=method=>new Request('https://greenviewtour.test/sitemap.xml',{method})
 const tours=Array.from({length:29},(_,i)=>({id:String(i),slug:i===0?'reef & boats':`tour-${i}`,ownership:i%2?'PARTNER':'GREENVIEW'}))
 function fixture(rows=tours,alter=data=>data){
@@ -20,6 +21,7 @@ test('Sitemap enumerates every catalog page, both ownerships, canonical escaped 
  assert.match(xml,/tours\?tour=reef%20%26%20boats/)
  for(const row of tours)assert.ok(xml.includes('/tours?tour='+encodeURIComponent(row.slug)))
  assert.doesNotMatch(xml,/backoffice\.|member\.|ownership=|date=|pax=/)
+ for(const source of Object.keys(publicLegacyRedirects))assert.equal(xml.includes(env.PUBLIC_ORIGIN+source+'</loc>')||xml.includes(env.PUBLIC_ORIGIN+source+'?'),false,source)
  for(const req of reads){assert.equal(req.method,'GET');assert.equal(req.redirect,'manual');assert.deepEqual([...req.headers],[['accept','application/json'],['origin',env.PUBLIC_ORIGIN]])}
  const escaped=await publicSitemap(request('GET'),{...env,PUBLIC_ORIGIN:'https://greenviewtour.test?x=1&y=2'},null)
  assert.match(await escaped.text(),/&amp;y=2/)
