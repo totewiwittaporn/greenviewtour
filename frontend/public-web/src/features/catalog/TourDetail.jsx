@@ -3,6 +3,7 @@ import {publicTourResult} from '../../../../../packages/contracts/public-tour-re
 import {useEffect,useMemo,useState} from 'react'
 import NotFound from '../content/NotFound.jsx'
 import {useLocale} from '../../core/useLocale.js'
+import {upsertName, upsertProperty} from '../../core/documentHead.js'
 import {Button} from '../../core/ui/Controls.jsx'
 import ImageGallery from '../../core/ui/ImageGallery.jsx'
 import TourAvailability from './TourAvailability.jsx'
@@ -46,15 +47,10 @@ export default function TourDetail({slug,search=''}){
   useEffect(()=>{
     if(!content)return
     document.title=content.seoTitle||(content.name+' | Greenview Tour')
-    const meta=document.createElement('meta')
-    meta.name='description'
-    meta.content=content.metaDescription||content.summary||content.introduction||content.name
-    meta.dataset.tourDetail='true'
-    const ogTitle=document.createElement('meta'),ogDescription=document.createElement('meta')
-    ogTitle.setAttribute('property','og:title');ogTitle.content=content.ogTitle||content.seoTitle||content.name;ogTitle.dataset.tourDetail='true'
-    ogDescription.setAttribute('property','og:description');ogDescription.content=content.ogDescription||meta.content;ogDescription.dataset.tourDetail='true'
-    document.head.append(meta,ogTitle,ogDescription)
-    return()=>{meta.remove();ogTitle.remove();ogDescription.remove()}
+    const description=content.metaDescription||content.summary||content.introduction||content.name
+    upsertName('description',description)
+    upsertProperty('og:title',content.ogTitle||content.seoTitle||content.name)
+    upsertProperty('og:description',content.ogDescription||description)
   },[content])
   if(state.loading)return <main id="content" className="tour-detail-v2"><p className="tour-detail-state" role="status">{t('กำลังโหลด…')}</p></main>
   if(!state.error&&!tour)return <NotFound/>

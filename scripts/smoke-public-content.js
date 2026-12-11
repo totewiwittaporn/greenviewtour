@@ -4,6 +4,7 @@ import {mkdir} from 'node:fs/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {chromium} from 'playwright'
+import {publicPageSeo} from '../packages/contracts/public-seo.js'
 const origin = process.env.GREENVIEW_PUBLIC_ORIGIN || 'http://localhost:5173'
 const evidence = process.env.GREENVIEW_CONTENT_EVIDENCE || join(tmpdir(), 'greenview-public-content-20260928')
 // Explicit reviewed route, metadata, source and related-link expectations.
@@ -682,7 +683,7 @@ try {
       await page.goto(origin + '/information')
       await page.locator('.information-grid article').first().waitFor()
       assert.equal(await page.locator('h1').count(), 1)
-      assert.equal(await page.title(), (locale === 'en' ? 'Information' : 'ข้อมูลการท่องเที่ยว') + ' | Greenview Tour')
+      assert.equal(await page.title(), locale === 'en' ? 'Information | Greenview Tour' : publicPageSeo['/information'].title)
       assert.equal(await page.locator('.information-grid article').count(), 23)
       assert.deepEqual(await page.locator('.information-grid h2 a').evaluateAll(links => links.map(link => link.getAttribute('href')).sort()), [...paths].sort())
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'Information overflow at ' + width)
@@ -694,9 +695,9 @@ try {
         assert.equal(await page.locator('h1').count(), 1)
         assert.equal(await page.locator('meta[name="description"]').count(), 1)
         const heading = await page.locator('.editorial-page h1').innerText()
-        assert.equal(await page.title(), expectedArticles[path].title[locale] + ' | Greenview Tour')
-        assert.equal(heading, (expectedArticles[path].heading ?? expectedArticles[path].title)[locale])
-        assert.equal(await page.locator('meta[name="description"]').getAttribute('content'), expectedArticles[path].description[locale])
+        assert.equal(await page.title(), locale === 'en' ? expectedArticles[path].title.en + ' | Greenview Tour' : publicPageSeo[path].title)
+        assert.equal(heading, locale === 'en' ? (expectedArticles[path].heading ?? expectedArticles[path].title).en : publicPageSeo[path].h1)
+        assert.equal(await page.locator('meta[name="description"]').getAttribute('content'), locale === 'en' ? expectedArticles[path].description.en : publicPageSeo[path].description)
         const article = expectedArticles[path]
         if (article.relatedPaths) {
           assert.deepEqual(await page.locator('.editorial-related a').evaluateAll(links => links.map(link => link.getAttribute('href'))), article.relatedPaths)
@@ -716,7 +717,7 @@ try {
   await page.waitForURL(origin + '/surin-islands/getting-there')
   assert.equal(documentReads, beforeRelated)
   await language('th')
-  assert.equal(await page.locator('h1').innerText(), (expectedArticles['/surin-islands/getting-there'].heading ?? expectedArticles['/surin-islands/getting-there'].title).th)
+  assert.equal(await page.locator('h1').innerText(), publicPageSeo['/surin-islands/getting-there'].h1)
   await page.locator('.editorial-sidebar a').first().click()
   assert.equal(new URL(page.url()).hash, '#mainland-and-boat')
   await page.goto(origin + '/faq/')

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {publicInfoRoutes, publicInfo, ownsPublicPath, normalizePublicPath} from '../src/core/publicRoutes.js'
 import {contentPages, editorialCopy} from '../src/features/content/pages.js'
+import {publicLcp, publicPhotos} from '../../../packages/contracts/public-images.js'
 import {pageTitle} from '../src/core/locale.js'
 const editorialRoutes=Object.fromEntries(Object.entries(publicInfoRoutes).filter(([path])=>path!=='/information'))
 
@@ -21,6 +22,7 @@ test('23 editorial paths have complete bilingual sections and unique document an
       assert.equal(section.paragraphs.th.length, section.paragraphs.en.length)
     }
     assert.ok(['surin-hero.webp', 'surin-coral.webp'].includes(page.image))
+    assert.equal(publicLcp(path).photo, publicPhotos[page.image])
     for (const locale of ['th', 'en']) assert.ok(publicInfoRoutes[path].description[locale].length > 50)
   }
   for (const copy of Object.values(editorialCopy)) assert.ok(copy.th && copy.en)

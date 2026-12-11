@@ -1,0 +1,4 @@
+Manrope, Noto Sans Thai, and Sriracha.
+These woff2 files are the unicode-range subsets served by Google Fonts for those families.
+They remain under the SIL Open Font License 1.1.
+Source: https://fonts.google.com/

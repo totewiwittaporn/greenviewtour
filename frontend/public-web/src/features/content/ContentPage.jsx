@@ -2,6 +2,8 @@ import {useLayoutEffect} from 'react'
 import {useLocale} from '../../core/useLocale.js'
 import {publicInfoRoutes} from '../../core/publicRoutes.js'
 import CompanyLocation from '../company/CompanyLocation.jsx'
+import {publicEditorialSizes, publicPhotos} from '../../../../../packages/contracts/public-images.js'
+import {publicPageSeo} from '../../../../../packages/contracts/public-seo.js'
 import {contentPages, editorialCopy} from './pages.js'
 import './content.css'
 
@@ -23,8 +25,8 @@ export default function ContentPage({pathname, hash = ''}) {
   const paragraphs = section => section.paragraphs[language].map((text, index) => <p key={index}>{text}</p>)
   return <main id="content" className="editorial-page">
     <div className="editorial-container editorial-hero">
-      <div className="editorial-intro"><nav className="editorial-breadcrumb" aria-label={copy('guide')}><a href="/">{copy('home')}</a><span aria-hidden="true">/</span><span>{meta.title[language]}</span></nav><p className="section-eyebrow">GREENVIEW TOUR</p><h1>{page.heading?.[language] ?? meta.title[language]}</h1><p className="editorial-lead">{meta.description[language]}</p><a href="/tours" className="public-button">{copy('tours')} <span aria-hidden="true">→</span></a></div>
-      <figure><img src={`/images/home/${page.image}`} alt={copy('photo')} width="1448" height="1086" fetchPriority="high"/><figcaption>{copy('photo')}</figcaption></figure>
+      <div className="editorial-intro"><nav className="editorial-breadcrumb" aria-label={copy('guide')}><a href="/">{copy('home')}</a><span aria-hidden="true">/</span><span>{meta.title[language]}</span></nav><p className="section-eyebrow">GREENVIEW TOUR</p><h1>{language==='th'?(publicPageSeo[pathname]?.h1||page.heading?.th||meta.title.th):(page.heading?.en??meta.title.en)}</h1><p className="editorial-lead">{meta.description[language]}</p><a href="/tours" className="public-button">{copy('tours')} <span aria-hidden="true">→</span></a></div>
+      <figure><img src={publicPhotos[page.image].src} srcSet={publicPhotos[page.image].srcSet} sizes={publicEditorialSizes} alt={copy('photo')} width={publicPhotos[page.image].width} height={publicPhotos[page.image].height} fetchPriority="high"/><figcaption>{copy('photo')}</figcaption></figure>
     </div>
     <div className="editorial-container editorial-layout">
       <aside className="editorial-sidebar"><nav aria-labelledby="editorial-contents"><h2 id="editorial-contents">{copy('contents')}</h2>{page.sections.map(section => <a key={section.id} href={`#${section.id}`}>{section.title[language]}</a>)}{page.contact && <a href="#company">{publicInfoRoutes['/contact-us'].title[language]}</a>}</nav></aside>

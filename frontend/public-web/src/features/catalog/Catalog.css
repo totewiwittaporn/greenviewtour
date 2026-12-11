@@ -9,3 +9,4 @@
 @media(max-width:1100px){.catalog-explore .catalog-frond-left{display:none}.catalog-explore .catalog-frond-right{width:90px;opacity:.17}}
 @media(max-width:900px){.catalog-explore .catalog-frond{top:250px}}
 @media(max-width:560px){.catalog-explore .catalog-frond{top:195px;width:72px;opacity:.17}}
+.catalog-results[aria-busy="true"]{min-height:52vh}

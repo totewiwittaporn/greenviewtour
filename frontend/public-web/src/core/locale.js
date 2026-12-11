@@ -1,4 +1,5 @@
 import {publicInfo, normalizePublicPath} from './publicRoutes.js'
+import {publicPageSeo} from '../../../../packages/contracts/public-seo.js'
 export const messages = {
   "ติดต่อทีมงาน": "Contact our team",
   "ปิดหน้าต่างติดต่อ": "Close contact dialog",
@@ -259,15 +260,14 @@ export const thaiMessages = {
 }
 
 export function pageTitle(locale, pathname) {
-  const info = publicInfo(pathname)
-  if (info) return `${info.title[locale === 'en' ? 'en' : 'th']} | Greenview Tour`
-  pathname = normalizePublicPath(pathname)
-  const titles = {
-    '/': ['กรีนวิวทัวร์ ทัวร์หมู่เกาะสุรินทร์ | Greenview Tour', 'Greenview Tour | Surin Islands tours from Khura Buri'],
-    '/tours': ['\u0e42\u0e1b\u0e23\u0e41\u0e01\u0e23\u0e21\u0e17\u0e31\u0e27\u0e23\u0e4c | Greenview Tour', 'Tours | Greenview Tour'],
-    '/promotions': ['\u0e42\u0e1b\u0e23\u0e42\u0e21\u0e0a\u0e31\u0e48\u0e19\u0e17\u0e31\u0e27\u0e23\u0e4c | Greenview Tour', 'Tour promotions | Greenview Tour'],
+  const path = normalizePublicPath(pathname)
+  if (locale === 'en') {
+    const info = publicInfo(path)
+    if (info) return `${info.title.en} | Greenview Tour`
+    const english = {'/': 'Greenview Tour | Surin Islands tours from Khura Buri', '/tours': 'Tours | Greenview Tour', '/promotions': 'Tour promotions | Greenview Tour'}
+    return english[path] || english['/']
   }
-  return (titles[pathname] || titles['/'])[locale === 'en' ? 1 : 0]
+  return (publicPageSeo[path] || publicPageSeo['/']).title
 }
 
 // Public website copy uses the selected language; CMS content stays untouched.

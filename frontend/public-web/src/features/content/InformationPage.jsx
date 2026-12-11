@@ -1,5 +1,6 @@
 import {useLocale} from '../../core/useLocale.js'
 import {publicInfoRoutes} from '../../core/publicRoutes.js'
+import {publicPageSeo} from '../../../../../packages/contracts/public-seo.js'
 import './content.css'
 
 export default function InformationPage() {
@@ -8,7 +9,7 @@ export default function InformationPage() {
   return <main id="content" className="editorial-page information-page">
     <section className="editorial-container information-intro">
       <p className="section-eyebrow">GREENVIEW TOUR</p>
-      <h1>{t('ข้อมูลการท่องเที่ยว')}</h1>
+      <h1>{language==='en'?t('ข้อมูลการท่องเที่ยว'):publicPageSeo['/information'].h1}</h1>
       <p>{t('รู้จักเรา รู้จักสุรินทร์ และเตรียมตัวก่อนออกเดินทาง')}</p>
       <div className="information-grid">
         {Object.entries(publicInfoRoutes).filter(([path])=>path!=='/information').map(([path,info])=><article key={path}>
